@@ -1,32 +1,38 @@
 #include <amxmodx>
 #include <reapi>
 
-#define PLUGIN "[ReAPI] Knife Duel"
+#define PLUGIN "[ReAPI] Knife Duel Menu"
 #define VERSION "0.1"
-#define AUTHOR "jbengine"
+#define AUTHOR "NightMira"
 
 #define DUEL_TASK 123
+#define SETTINGS_ACCESS ADMIN_RCON
+
+native knife_arena_get(Arenas_Default);
 
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
-new g_iSyncDuelInformer;
+//new g_iSyncDuelInformer;
 enum _: eScore {
-	DuelNumber,
+	ArenaNumber,
 	Kill1,
 	Kill2
 };
 enum _: ePlayer {
 	Kill,
-	LastNick[32],
+	LastNick[MAX_NAME_LENGTH],
 	bool:ActiveDuel,
 	bool:Display,
-	DuelNumber,
+	ArenaNumber,
+	Type,
 	Win,
 	Lose
 };
 new g_aPlayer[MAX_PLAYERS + 1][ePlayer];
+
+new g_iTargetPlayer[MAX_PLAYERS + 1], g_iMenuPage[MAX_PLAYERS + 1];
 
 public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
@@ -51,22 +57,21 @@ public client_putinserver(iPlayer) {
 	g_aPlayer[iPlayer][LastNick] = "";
 	g_aPlayer[iPlayer][ActiveDuel] = false;
 	g_aPlayer[iPlayer][Display] = false;
-	g_aPlayer[iPlayer][DuelNumber] = 0;
+	g_aPlayer[iPlayer][ArenaNumber] = knife_arena_get(0);
 	g_aPlayer[iPlayer][Win] = 0;
 	g_aPlayer[iPlayer][Lose] = 0;
 }
 
 Show_MainMenu(iPlayer) {
-	new iWin = g_aPlayer[iPlayer][Win], 
-		iLose = g_aPlayer[iPlayer][Lose], 
-		iDuel = iWin + iLose,
-		sName[32],
-		bool:bDisplay = g_aPlayer[iPlayer][Display];
+	new iWin, iLose, 
+		iDuel, sLastDuelName[32], 
+		bDisplay, iFlags, 
+		iPlace, iType, 
+		iTargetPlayer;
 
-	if(g_aPlayer[iPlayer][LastNick]) {
-		sName = g_aPlayer[iPlayer][LastNick]
-	}
-	else sName = "\d#";
+	@GetData(iPlayer, iWin, iLose, iDuel, bDisplay, iPlace, iType, iTargetPlayer);
+	format(sLastDuelName, charsmax(sLastDuelName), g_aPlayer[iPlayer][LastNick]);
+	iFlags = get_user_flags(iPlayer);
 
 	new szMenu[512], iKeys = (1<<0|1<<1|1<<2|1<<4|1<<9),
 	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TITLE", iDuel, iWin, iLose);
@@ -75,9 +80,13 @@ Show_MainMenu(iPlayer) {
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_PLACE", 2);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TYPE", 3);
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", 4, sName);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", 4, sLastDuelName);
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", 5, iPlayer, bDisplay ? "KNIFE_YES" : "KNIFE_NO");
+
+	if(iFlags & SETTINGS_ACCESS) {
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_SETTINGS", 5);
+	}
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TOP", 6);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TEAM", 7);
@@ -85,6 +94,10 @@ Show_MainMenu(iPlayer) {
 	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_DUEL_ID);
+}
+
+public Handle_MainMenu(iPlayer, iKey) {
+
 }
 
 Show_SurrengeMenu(iPlayer) {
@@ -101,4 +114,15 @@ Show_SurrengeMenu(iPlayer) {
 	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_SURRENGE_ID);
+}
+
+
+@GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
+	iWin = g_aPlayer[iPlayer][Win];
+	iLose = g_aPlayer[iPlayer][Lose];
+	iDuel = iWin + iLose;
+	bDisplay = g_aPlayer[iPlayer][Display];
+	iPlace = g_aPlayer[iPlayer][ArenaNumber];
+	iType = g_aPlayer[iPlayer][Type];
+	iTargetPlayer = g_iTargetPlayer[iPlayer];
 }
