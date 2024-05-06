@@ -29,6 +29,7 @@
 
 Non-stop - 65hp
 Non-stop - 1hp
+> пункт серым цветом с красной надписью "Арены заняты"
 
 ## ***Check List***
 - [ ] Main Menu
