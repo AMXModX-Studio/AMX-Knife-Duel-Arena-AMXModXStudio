@@ -28,7 +28,7 @@ enum _: ePlayer {
 };
 new g_aPlayer[MAX_PLAYERS + 1][ePlayer];
 
-plugin_init() {
+public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
 	new const cmds[][] = {
 		"duel", "say /duel", "say_team /duel"
@@ -42,11 +42,9 @@ plugin_init() {
 	register_menucmd(register_menuid(MENU_PLAYER_ID), 1024, "Handle_PlayerMenu");
 }
 
-@Command_Menu(iPlayer) {
+public @Command_Menu(iPlayer) {
 	if(g_aPlayer[iPlayer][ActiveDuel]) return Show_SurrengeMenu(iPlayer);
 	else return Show_MainMenu(iPlayer);
-
-	return PLUGIN_HANDLED;
 }
 
 public client_putinserver(iPlayer) {
@@ -79,7 +77,7 @@ Show_MainMenu(iPlayer) {
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", 4, sName);
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", 5);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", 5, iPlayer, bDisplay ? "KNIFE_YES" : "KNIFE_NO");
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TOP", 6);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TEAM", 7);
@@ -87,4 +85,20 @@ Show_MainMenu(iPlayer) {
 	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_DUEL_ID);
+}
+
+Show_SurrengeMenu(iPlayer) {
+	new szMenu[512], iKeys = (1<<0|1<<9), item = 1,
+	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_SURRENGE_TITLE");
+
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_LOSE", item);
+
+	for(item = 2; item < 8; item++) {
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n");
+	}
+
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_BACK", 9);
+	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
+
+	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_SURRENGE_ID);
 }
