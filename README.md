@@ -27,7 +27,17 @@
 > 
 
 ## ***Check List***
-- [ ] Create Ckeck List
+- [ ] Main Menu
+- [ ] Settings Menu
+- [ ] Offer Menu
+- [ ] Player Menu
+- [ ] Place Duel
+- [ ] Type Duel
+- [ ] Coordinates of each location
+- [ ] Last duel
+- [ ] Score
+- [ ] DHUD
+- [ ] Display Player on Duel List
 
 ## Change Log
 + **0.1 - Git Init**
