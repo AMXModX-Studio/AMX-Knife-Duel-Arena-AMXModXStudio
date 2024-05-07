@@ -216,6 +216,19 @@ ChooseArenaMenu_Show(id, page = 0)
     return PLUGIN_HANDLED;
 }
 
+CoordinatesMenu_Show(id, arena)
+{
+    g
+
+    new len;
+    new key;
+    new text[MAX_MENU_LENGTH];
+
+    len += formatex(text[len], charsmax(text) - len, "\y^n^n");
+
+    len += formatex(text
+}
+
 public plugin_natives()
 {
     register_native("knife_arena_create", "@native_arena_create");
