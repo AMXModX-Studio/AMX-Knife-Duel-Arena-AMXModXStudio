@@ -50,18 +50,11 @@ public plugin_init()
 
     register_dictionary("knife.txt");
 
-    register_clcmd("arena_menu", "@Command_ArenaMenu");
     register_clcmd("ARENA_NAME", "@Command_ArenaSetName");
 
     register_menucmd(register_menuid(SETTINGS_MENU_ID), 1023, "@HandleMenu_Settigns");
     register_menucmd(register_menuid(CHOOSE_ARENA_MENU_ID), 1023, "@HandleMenu_ChooseArena");
     register_menucmd(register_menuid(COORDINATES_MENU_ID), 1023, "@HandleMenu_Coordinates");
-}
-
-@Command_ArenaMenu(id)
-{
-    SettingsMenu_Show(id);
-    return PLUGIN_HANDLED;
 }
 
 @Command_ArenaSetName(id)
