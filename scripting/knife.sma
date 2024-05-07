@@ -10,6 +10,8 @@
 
 native knife_arena_get(Arenas_Default);
 native knife_arena_size();
+native knife_settings_open(iPlayer);
+native knife_user_lose(iPlayer, iType);
 
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
@@ -150,21 +152,27 @@ public Handle_MainMenu(iPlayer, iKey) {
 }
 
 Show_SurrengeMenu(iPlayer) {
-	new szMenu[512], iKeys = (1<<0|1<<9), item = 1,
+	new szMenu[512], iKeys = (1<<0|1<<1|1<<9),
 	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_SURRENGE_TITLE");
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_LOSE", item);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_NO", 1);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_YES", 2);
 
-	for(item = 2; item < 8; item++) {
-		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n");
-	}
-
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_BACK", 9);
 	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_SURRENGE_ID);
 }
 
+public Handle_SurrengeMenu(iPlayer, iKey) {
+	switch(iKey) {
+		case 1: {
+			knife_user_lose(iPlayer, .iType = 1); // 1 - Сдался, 0 - Проиграл
+			Show_MainMenu(g_iTargetPlayer[iPlayer]);
+			return Show_MainMenu(iPlayer);
+		}
+	}
+	return PLUGIN_HANDLED;
+}
 
 @GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
 	iWin = g_aPlayer[iPlayer][Win];
