@@ -15,6 +15,7 @@ native knife_user_lose(iPlayer, iType);
 
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
+new const PLAYERS_PER_PAGE = 8
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
 //new g_iSyncDuelInformer;
@@ -41,7 +42,7 @@ enum _: ePlayer {
 };
 new g_aPlayer[MAX_PLAYERS + 1][ePlayer];
 
-new g_iTargetPlayer[MAX_PLAYERS + 1], g_iMenuPage[MAX_PLAYERS + 1];
+new g_iTargetPlayer[MAX_PLAYERS + 1], g_iMenuPlayers[MAX_PLAYERS + 1][MAX_PLAYERS + 1],g_iMenuPage[MAX_PLAYERS + 1], g_iMaxPlayers;
 
 public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
@@ -172,6 +173,37 @@ public Handle_SurrengeMenu(iPlayer, iKey) {
 		}
 	}
 	return PLUGIN_HANDLED;
+}
+
+Show_PlayerMenu(iPlayer, iPos) {
+	if(iPos < 0) 
+		return Show_MainMenu(iPlayer);
+	new iPlayersNum;
+	for(new i = 1; i <= g_iMaxPlayers; i++)
+	{
+		if(i == iPlayer) continue;
+		g_iMenuPlayers[id][iPlayersNum++] = i;
+	}
+	new iStart = iPos * PLAYERS_PER_PAGE;
+	if(iStart > iPlayersNum) iStart = iPlayersNum;
+	iStart = iStart - (iStart % 8);
+	g_iMenuPage[iPlayer] = iStart / PLAYERS_PER_PAGE;
+	new iEnd = iStart + PLAYERS_PER_PAGE;
+	if(iEnd > iPlayersNum) iEnd = iPlayersNum;
+	new szMenu[512], iLen, iPagesNum = (iPlayersNum / PLAYERS_PER_PAGE + ((iPlayersNum % PLAYERS_PER_PAGE) ? 1 : 0));
+	switch(iPagesNum)
+
+
+	new itemNum = ArraySize(g_aMenuItems[iPlayer]);
+	new bool:singlePage = bool:(itemNum < 10);
+	new itemPerPage = singlePage ? 9 : ARENAS_MAX_PAGE_ITEMS;
+	new i = min(page * itemPerPage, itemNum);
+	new start = i - (i % itemPerPage);
+	new end = min(start + itemPerPage, itemNum);
+
+	g_iMenuPage[iPlayer] = start / itemPerPage;
+
+
 }
 
 @GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
