@@ -3,6 +3,7 @@
 #pragma compress 1
 
 #include <amxmodx>
+#include <fakemeta>
 #include <reapi>
 
 #pragma semicolon 1
@@ -11,28 +12,27 @@ const ARENAS_MAX_PAGE_ITEMS = 7;
 
 native knife_arena_create(name[MAX_NAME_LENGTH]);
 
-enum ArenasData
-{
-    Arenas_Default,
-    Arenas_Current,
-}
-
-new g_iArenas[ArenasData];
-
 enum _:ArenaData
 {
-    Arena_Name[MAX_NAME_LENGTH], 
+    Arena_Name[MAX_NAME_LENGTH],
+    bool:Arena_Use,
     Float:Arena_Origin[3],
     Float:Arena_Origin2[3],
+    bool:Arena_OriginSetted,
 };
 
 new Array:g_aArenas;
+
+new g_iArenaDefault;
+
+new g_iCurrentArena[MAX_PLAYERS + 1];
 
 new g_iMenuPage[MAX_PLAYERS + 1];
 new Array:g_aMenuItems[MAX_PLAYERS + 1];
 
 new const SETTINGS_MENU_ID[] = "Settings Menu";
 new const CHOOSE_ARENA_MENU_ID[] = "Choose Arena Menu";
+new const COORDINATES_MENU_ID[] = "Coordinates Menu";
 
 public plugin_precache()
 {
@@ -48,10 +48,20 @@ public plugin_init()
 {
     register_plugin("Settings Menu", "1.0.0", "WarBans");
 
+    register_dictionary("knife.txt");
+
+    register_clcmd("arena_menu", "@Command_ArenaMenu");
     register_clcmd("ARENA_NAME", "@Command_ArenaSetName");
 
     register_menucmd(register_menuid(SETTINGS_MENU_ID), 1023, "@HandleMenu_Settigns");
     register_menucmd(register_menuid(CHOOSE_ARENA_MENU_ID), 1023, "@HandleMenu_ChooseArena");
+    register_menucmd(register_menuid(COORDINATES_MENU_ID), 1023, "@HandleMenu_Coordinates");
+}
+
+@Command_ArenaMenu(id)
+{
+    SettingsMenu_Show(id);
+    return PLUGIN_HANDLED;
 }
 
 @Command_ArenaSetName(id)
@@ -78,7 +88,7 @@ SettingsMenu_Show(id)
 
     SetGlobalTransTarget(id);
 
-    len += formatex(text[len], charsmax(text) - len, "\yНастройки^n^n");
+    len += formatex(text[len], charsmax(text) - len, "\y%l^n^n", "KNIFE_SETTINGS_TITLE");
 
     len += formatex(text[len], charsmax(text) - len, "\r1. \w%l^n", "KNIFE_SETTINGS_CREATE_ARENA");
     keys |= MENU_KEY_1;
@@ -94,7 +104,7 @@ SettingsMenu_Show(id)
     len += formatex(text[len], charsmax(text) - len, "^n");
     len += formatex(text[len], charsmax(text) - len, "^n");
 
-    len += formatex(text[len], charsmax(text) - len, "\r0. \wВыход");
+    len += formatex(text[len], charsmax(text) - len, "\r0. \w%l", "KNIFE_EXIT");
     keys |= MENU_KEY_0;
 
     show_menu(id, keys, text, -1, SETTINGS_MENU_ID);
@@ -109,7 +119,7 @@ SettingsMenu_Show(id)
     {
         case 0:
         {
-            amxclient_cmd(id, "messagemode ARENA_NAME");
+            client_cmd(id, "messagemode ^"ARENA_NAME^"");
         }
         case 1:
         {
@@ -153,9 +163,9 @@ ChooseArenaMenu_Show(id, page = 0)
     SetGlobalTransTarget(id);
 
     if (singlePage)
-        len += formatex(text[len], charsmax(text) - len, "\y%l^n^n", "KNIFE_SETTINGS_CHOOSE_ARENA");
+        len += formatex(text[len], charsmax(text) - len, "\y%l^n^n", "KNIFE_SETTINGS_CHOOSE_ARENA_TITLE");
     else
-        len += formatex(text[len], charsmax(text) - len, "\y%l \r%d/%d^n^n", "KNIFE_SETTINGS_CHOOSE_ARENA", g_iMenuPage[id] + 1, ((itemNum - 1) / itemPerPage) + 1);
+        len += formatex(text[len], charsmax(text) - len, "\y%l \r%d/%d^n^n", "KNIFE_SETTINGS_CHOOSE_ARENA_TITLE", g_iMenuPage[id] + 1, ((itemNum - 1) / itemPerPage) + 1);
     
     for (i = start; i < end; i++)
     {
@@ -209,7 +219,7 @@ ChooseArenaMenu_Show(id, page = 0)
         {
             new arenaId = ArrayGetCell(g_aMenuItems[id], g_iMenuPage[id] * ARENAS_MAX_PAGE_ITEMS + key);
 
-            //CoordinatesMenu_Show(id, arenaId);
+            CoordinatesMenu_Show(id, arenaId);
         }
     }
 
@@ -218,15 +228,137 @@ ChooseArenaMenu_Show(id, page = 0)
 
 CoordinatesMenu_Show(id, arena)
 {
-    g
+    g_iCurrentArena[id] = arena;
 
     new len;
-    new key;
+    new keys;
     new text[MAX_MENU_LENGTH];
 
-    len += formatex(text[len], charsmax(text) - len, "\y^n^n");
+    SetGlobalTransTarget(id);
 
-    len += formatex(text
+    new data[ArenaData];
+    ArrayGetArray(g_aArenas, arena, data);
+
+    len += formatex(text[len], charsmax(text) - len, "\y%s^n^n", data[Arena_Name]);
+
+    if (data[Arena_OriginSetted])
+    {
+        len += formatex(text[len], charsmax(text) - len, "\r1. \w%l 1^n", "KNIFE_COORDINATES_MOVE_POINT");
+        keys |= MENU_KEY_1;
+
+        len += formatex(text[len], charsmax(text) - len, "\r2. \w%l 2^n^n", "KNIFE_COORDINATES_MOVE_POINT");
+        keys |= MENU_KEY_2;
+    }
+    else
+    {
+        len += formatex(text[len], charsmax(text) - len, "\r1. \d%l 1^n", "KNIFE_COORDINATES_MOVE_POINT");
+        len += formatex(text[len], charsmax(text) - len, "\r2. \d%l 2^n^n", "KNIFE_COORDINATES_MOVE_POINT");
+    }
+
+    len += formatex(text[len], charsmax(text) - len, "\r3. \w%l 1^n", "KNIFE_COORDINATES_SET_POINT");
+    keys |= MENU_KEY_3;
+
+    len += formatex(text[len], charsmax(text) - len, "\r4. \w%l 2^n^n", "KNIFE_COORDINATES_SET_POINT");
+    keys |= MENU_KEY_4;
+
+    if (data[Arena_OriginSetted])
+    {
+        len += formatex(text[len], charsmax(text) - len, "\r5. \w%l^n", "KNIFE_COORDINATES_SAVE");
+        keys |= MENU_KEY_5;
+    }
+    else
+        len += formatex(text[len], charsmax(text) - len, "\r5. \d%l^n", "KNIFE_COORDINATES_SAVE");
+
+    len += formatex(text[len], charsmax(text) - len, "^n^n");
+
+    len += formatex(text[len], charsmax(text) - len, "\r9. \w%l^n", "KNIFE_BACK");
+    keys |= MENU_KEY_9;
+
+    len += formatex(text[len], charsmax(text) - len, "\r0. \w%l", "KNIFE_EXIT");
+    keys |= MENU_KEY_0;
+
+    show_menu(id, keys, text, -1, COORDINATES_MENU_ID);
+}
+
+@HandleMenu_Coordinates(id, key)
+{
+    if (key == 9)
+        return PLUGIN_HANDLED;
+
+    new arena = g_iCurrentArena[id];
+
+    new data[ArenaData];
+    ArrayGetArray(g_aArenas, arena, data);
+
+    switch (key)
+    {
+        case 0:
+        {
+            if (!data[Arena_OriginSetted])
+            {
+                CoordinatesMenu_Show(id, arena);
+                return PLUGIN_HANDLED;
+            }
+
+            new Float:vecOrigin[3];
+            for (new i = 0; i < 3; i++) vecOrigin[i] = data[Arena_Origin][i];
+
+            engfunc(EngFunc_SetOrigin, id, vecOrigin);
+        }
+        case 1:
+        {
+            if (!data[Arena_OriginSetted])
+            {
+                CoordinatesMenu_Show(id, arena);
+                return PLUGIN_HANDLED;
+            }
+
+            new Float:vecOrigin[3];
+            for (new i = 0; i < 3; i++) vecOrigin[i] = data[Arena_Origin2][i];
+
+            engfunc(EngFunc_SetOrigin, id, vecOrigin);
+        }
+        case 2:
+        {
+            new Float:vecOrigin[3];
+            get_entvar(id, var_origin, vecOrigin);
+
+            for (new i = 0; i < 3; i++)
+                data[Arena_Origin][i] = vecOrigin[i];
+
+            if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
+                data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
+                    data[Arena_OriginSetted] = true;
+
+            ArraySetArray(g_aArenas, arena, data);
+        }
+        case 3:
+        {
+            new Float:vecOrigin[3];
+            get_entvar(id, var_origin, vecOrigin);
+
+            for (new i = 0; i < 3; i++)
+                data[Arena_Origin2][i] = vecOrigin[i];
+
+            if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
+                data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
+                    data[Arena_OriginSetted] = true;
+
+            ArraySetArray(g_aArenas, arena, data);
+        }
+        case 4:
+        {
+        
+        }
+        case 8:
+	{
+            ChooseArenaMenu_Show(id, g_iMenuPage[id]);
+            return PLUGIN_HANDLED;
+        }
+    }
+
+    CoordinatesMenu_Show(id, arena);
+    return PLUGIN_HANDLED;
 }
 
 public plugin_natives()
@@ -234,8 +366,7 @@ public plugin_natives()
     register_native("knife_arena_create", "@native_arena_create");
     register_native("knife_arena_size", "@native_arena_size");
 
-    register_native("knife_arenas_set", "@native_arenas_set");
-    register_native("knife_arenas_get", "@native_arenas_get");
+    register_native("knife_arena_default_get", "@native_arena_default_get");
 
     register_native("knife_settings_open_menu", "@native_knife_settings_open_menu");
 }
@@ -249,7 +380,7 @@ public plugin_natives()
 
     new id = ArrayPushArray(g_aArenas, data);
 
-    if (!g_iArenas[Arenas_Default]) g_iArenas[Arenas_Default] = id;
+    if (!g_iArenaDefault) g_iArenaDefault = id;
 
     return id;
 }
@@ -259,46 +390,9 @@ public plugin_natives()
     return ArraySize(g_aArenas);
 }
 
-@native_arenas_set(plugin, argc)
+@native_arena_default_get(plugin, argc)
 {
-    enum { arg_prop = 1, arg_2 };
-
-    new ArenasData:prop = any:get_param(arg_prop);
-
-    switch (prop)
-    {
-        case Arenas_Default, Arenas_Current:
-        {
-            g_iArenas[prop] = any:get_param_byref(arg_2);
-        }
-        default:
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-@native_arenas_get(plugin, argc)
-{
-    enum { arg_prop = 1 };
-
-    new ArenasData:prop = any:get_param(arg_prop);
-
-    switch (prop)
-    {
-        case Arenas_Default, Arenas_Current:
-        {
-            return g_iArenas[prop];
-        }
-        default:
-        {
-            return false;
-        }
-    }
-
-    return true;
+    return g_iArenaDefault;
 }
 
 @native_knife_settings_open_menu(plugin, argc)
