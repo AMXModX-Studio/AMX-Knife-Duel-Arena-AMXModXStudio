@@ -9,12 +9,19 @@
 #define SETTINGS_ACCESS ADMIN_RCON
 
 native knife_arena_get(Arenas_Default);
+native knife_arena_size();
 
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
 //new g_iSyncDuelInformer;
+enum _: eTypeDuel {
+	t1HP = 0,
+	t35HP,
+	tNONSTOP,
+	tONLYLEFTHIT
+};
 enum _: eScore {
 	ArenaNumber,
 	Kill1,
@@ -49,7 +56,9 @@ public plugin_init() {
 }
 
 public @Command_Menu(iPlayer) {
-	if(g_aPlayer[iPlayer][ActiveDuel]) return Show_SurrengeMenu(iPlayer);
+	if(g_aPlayer[iPlayer][ActiveDuel]) {
+		return Show_SurrengeMenu(iPlayer);
+	}
 	else return Show_MainMenu(iPlayer);
 }
 
@@ -58,6 +67,7 @@ public client_putinserver(iPlayer) {
 	g_aPlayer[iPlayer][ActiveDuel] = false;
 	g_aPlayer[iPlayer][Display] = false;
 	g_aPlayer[iPlayer][ArenaNumber] = knife_arena_get(0);
+	g_aPlayer[iPlayer][Type] = t1HP;
 	g_aPlayer[iPlayer][Win] = 0;
 	g_aPlayer[iPlayer][Lose] = 0;
 }
@@ -80,13 +90,21 @@ Show_MainMenu(iPlayer) {
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_PLACE", 2);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TYPE", 3);
 
+	if(iTargetPlayer) {
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
+		iKeys |= (1<<3);
+	}
+	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
+
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", 4, sLastDuelName);
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", 5, iPlayer, bDisplay ? "KNIFE_YES" : "KNIFE_NO");
 
 	if(iFlags & SETTINGS_ACCESS) {
-		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_SETTINGS", 5);
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS", 5);
+		iKeys |= (1<<6);
 	}
+	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS", 5);
 
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TOP", 6);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TEAM", 7);
@@ -97,7 +115,38 @@ Show_MainMenu(iPlayer) {
 }
 
 public Handle_MainMenu(iPlayer, iKey) {
-
+	switch(iKey) {
+		case 0: {
+			return Show_PlayerMenu(iPlayer, g_iMenuPage[iPlayer] = 0);
+		}
+		case 1: {
+			if(g_aPlayer[iPlayer][ArenaNumber] >= knife_arena_size()) {
+				g_aPlayer[iPlayer][ArenaNumber] = 0;
+			}
+			else 
+				g_aPlayer[iPlayer][ArenaNumber]++;
+			return Show_MainMenu(iPlayer);
+		}
+		case 2: {
+			if(g_aPlayer[iPlayer][Type] == tONLYLEFTHIT) {
+				g_aPlayer[iPlayer][Type] = t1HP;
+			}
+			else g_aPlayer[iPlayer][Type]++;
+			return Show_MainMenu(iPlayer);
+		}
+		case 3: {
+			@StartDuel(iPlayer);
+			return Show_MainMenu(iPlayer);
+		}
+		case 5: {
+			g_aPlayer[iPlayer][Display] = !g_aPlayer[iPlayer][Display];
+			return Show_MainMenu(iPlayer);
+		}
+		case 6: {
+			knife_settings_open(iPlayer);
+		}
+	}
+	return PLUGIN_HANDLED;
 }
 
 Show_SurrengeMenu(iPlayer) {
