@@ -5,10 +5,15 @@
 #include <amxmodx>
 #include <fakemeta>
 #include <reapi>
+#include <json>
 
 #pragma semicolon 1
 
 const ARENAS_MAX_PAGE_ITEMS = 7;
+
+new const COORDINATES_DIR[] = "arena";
+
+new g_sConfigDirPath[PLATFORM_MAX_PATH];
 
 native knife_arena_create(name[MAX_NAME_LENGTH]);
 
@@ -42,6 +47,8 @@ public plugin_precache()
 
     for (new i = 1; i <= MaxClients; i++)
         g_aMenuItems[i] = ArrayCreate(1, 0);
+
+    CoordinatesConfig();
 }
 
 public plugin_init() 
@@ -50,11 +57,73 @@ public plugin_init()
 
     register_dictionary("knife.txt");
 
+    register_clcmd("arena", "@Command_Arena");
     register_clcmd("ARENA_NAME", "@Command_ArenaSetName");
 
     register_menucmd(register_menuid(SETTINGS_MENU_ID), 1023, "@HandleMenu_Settigns");
     register_menucmd(register_menuid(CHOOSE_ARENA_MENU_ID), 1023, "@HandleMenu_ChooseArena");
     register_menucmd(register_menuid(COORDINATES_MENU_ID), 1023, "@HandleMenu_Coordinates");
+}
+
+@Command_Arena(id)
+{
+    SettingsMenu_Show(id);
+    return PLUGIN_HANDLED;
+}
+
+CoordinatesConfig()
+{
+    get_localinfo("amxx_configsdir", g_sConfigDirPath, charsmax(g_sConfigDirPath));
+    formatex(g_sConfigDirPath, charsmax(g_sConfigDirPath), "%s/%s", g_sConfigDirPath, COORDINATES_DIR);
+
+    if (!dir_exists(g_sConfigDirPath))
+        mkdir(g_sConfigDirPath);
+
+    new filePath[PLATFORM_MAX_PATH];
+    rh_get_mapname(filePath, charsmax(filePath));
+    formatex(g_sConfigDirPath, charsmax(g_sConfigDirPath), "%s/%s.ini", g_sConfigDirPath, filePath);
+
+
+    if (file_exists(g_sConfigDirPath))
+    {
+        new file = fopen(g_sConfigDirPath, "rt");
+
+        if (file)
+        {
+            new text[128];
+            new name[MAX_NAME_LENGTH];
+            new origins[3][16];
+            new origins2[3][16];
+            new data[ArenaData];
+
+            while (!feof(file))
+            {
+                fgets(file, text, charsmax(text));
+
+                if (text[0] == EOS)
+                    continue;
+
+                parse(text, name, charsmax(name), origins[0], charsmax(origins[]), origins[1], charsmax(origins[]), origins[2], charsmax(origins[]),
+                    origins2[0], charsmax(origins2[]), origins2[1], charsmax(origins2[]), origins2[2], charsmax(origins2[]));
+
+                data[Arena_Name] = name;
+
+                for (new i = 0; i < 3; i++)
+                {
+                    data[Arena_Origin][i] = str_to_float(origins[i]);
+                    data[Arena_Origin2][i] = str_to_float(origins2[i]);
+                }
+
+                if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
+                    data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
+                        data[Arena_OriginSetted] = true;
+
+                ArrayPushArray(g_aArenas, data);
+            }
+        }
+
+        fclose(file);
+    }
 }
 
 @Command_ArenaSetName(id)
@@ -341,7 +410,7 @@ CoordinatesMenu_Show(id, arena)
         }
         case 4:
         {
-        
+            CoordinatesSave();
         }
         case 8:
 	{
@@ -352,6 +421,39 @@ CoordinatesMenu_Show(id, arena)
 
     CoordinatesMenu_Show(id, arena);
     return PLUGIN_HANDLED;
+}
+
+CoordinatesSave()
+{
+    if (file_exists(g_sConfigDirPath))
+    {
+        delete_file(g_sConfigDirPath);
+    }
+
+    new file = fopen(g_sConfigDirPath, "wt");
+
+    if (file)
+    {
+        new data[ArenaData];
+
+        for (new i = 0; i < ArraySize(g_aArenas); i++)
+        {
+            ArrayGetArray(g_aArenas, i, data);
+
+            new Float:vecOrigin[3];
+            new Float:vecOrigin2[3];
+
+            for (new i = 0; i < 3; i++) 
+            {
+                vecOrigin[i] = data[Arena_Origin][i];
+                vecOrigin2[i] = data[Arena_Origin2][i];
+            }
+
+            fprintf(file, "^"%s^" ^"%f^" ^"%f^" ^"%f^" ^"%f^" ^"%f^" ^"%f^"^n", data[Arena_Name], vecOrigin[0], vecOrigin[1], vecOrigin[2], vecOrigin2[0], vecOrigin2[1], vecOrigin2[2]);
+        }
+
+        fclose(file);
+    }
 }
 
 public plugin_natives()
