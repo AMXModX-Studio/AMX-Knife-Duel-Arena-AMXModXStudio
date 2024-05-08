@@ -5,13 +5,13 @@
 #define VERSION "0.1"
 #define AUTHOR "NightMira"
 
-#define DUEL_TASK 123
+#define TASK_INVITE_TIMER 123
 #define SETTINGS_ACCESS ADMIN_RCON
 
-native knife_arena_get(Arenas_Default);
+native knife_arena_get(ArenasId);
 native knife_arena_size();
-native knife_settings_open(iPlayer);
-native knife_user_lose(iPlayer, iType);
+native knife_settings_open_menu(iPlayer);
+native knife_duel_user_lose(iPlayer, iType);
 
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
@@ -42,15 +42,22 @@ enum _: ePlayer {
 };
 new g_aPlayer[MAX_PLAYERS + 1][ePlayer];
 
-new g_iTargetPlayer[MAX_PLAYERS + 1], g_iMenuPlayers[MAX_PLAYERS + 1][MAX_PLAYERS + 1],g_iMenuPage[MAX_PLAYERS + 1], g_iMaxPlayers;
+new g_iTargetPlayer[MAX_PLAYERS + 1], 
+	Array:g_aMenuItems[MAX_PLAYERS + 1], 
+	g_iMenuPage[MAX_PLAYERS + 1], g_iMaxPlayers;
 
 public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
+
 	new const cmds[][] = {
 		"duel", "say /duel", "say_team /duel"
 	};
+
 	for(new i = 0; i < sizeof(cmds); i++) {
 		register_clcmd(cmds[i], "@Command_Menu");
+	}
+	for (new i = 1; i <= MaxClients; i++) {
+		g_aMenuItems[i] = ArrayCreate(1, 0);
 	}
 
 	register_menucmd(register_menuid(MENU_DUEL_ID), 1024, "Handle_MainMenu");
@@ -178,32 +185,88 @@ public Handle_SurrengeMenu(iPlayer, iKey) {
 Show_PlayerMenu(iPlayer, iPos) {
 	if(iPos < 0) 
 		return Show_MainMenu(iPlayer);
-	new iPlayersNum;
+
+	ArrayClear(g_aMenuItems[iPlayer]);
+	
 	for(new i = 1; i <= g_iMaxPlayers; i++)
 	{
 		if(i == iPlayer) continue;
-		g_iMenuPlayers[id][iPlayersNum++] = i;
+		ArrayPushCell(g_aMenuItems[iPlayer], i);
 	}
-	new iStart = iPos * PLAYERS_PER_PAGE;
-	if(iStart > iPlayersNum) iStart = iPlayersNum;
-	iStart = iStart - (iStart % 8);
-	g_iMenuPage[iPlayer] = iStart / PLAYERS_PER_PAGE;
-	new iEnd = iStart + PLAYERS_PER_PAGE;
-	if(iEnd > iPlayersNum) iEnd = iPlayersNum;
-	new szMenu[512], iLen, iPagesNum = (iPlayersNum / PLAYERS_PER_PAGE + ((iPlayersNum % PLAYERS_PER_PAGE) ? 1 : 0));
-	switch(iPagesNum)
+	new iPlayersNum = ArraySize(g_aMenuItems[iPlayer]);
+	new bool:bSinglePage = bool:(iPlayersNum < PLAYERS_PER_PAGE);
 
-
-	new itemNum = ArraySize(g_aMenuItems[iPlayer]);
-	new bool:singlePage = bool:(itemNum < 10);
-	new itemPerPage = singlePage ? 9 : ARENAS_MAX_PAGE_ITEMS;
-	new i = min(page * itemPerPage, itemNum);
+	new itemPerPage = bSinglePage ? 9 : PLAYERS_PER_PAGE;
+	new i = min(iPos * itemPerPage, iPlayersNum);
 	new start = i - (i % itemPerPage);
-	new end = min(start + itemPerPage, itemNum);
+	new end = min(start + itemPerPage, iPlayersNum);
 
 	g_iMenuPage[iPlayer] = start / itemPerPage;
+	new szMenu[512], iKeys = (1<<9), b,
+	iPagesNum = (iPlayersNum / PLAYERS_PER_PAGE + ((iPlayersNum % PLAYERS_PER_PAGE) ? 1 : 0)),
+	iTargetPlayer, sTargetName[MAX_NAME_LENGTH], 
+	iLen;
+	if (bSinglePage)
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\y%l^n^n", "KNIFE_MENU_PLAYER_TITLE");
+	else
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\y%l \r%d/%d^n^n", "KNIFE_MENU_PLAYER_TITLE", iPos + 1, iPagesNum);
+	
+	for (i = start; i < end; i++)
+	{
+		iTargetPlayer = ArrayGetCell(g_aMenuItems[iPlayer], i);
+		get_user_name(iTargetPlayer, sTargetName, charsmax(sTargetName));
 
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r%d. \w%s^n", b + 1, sTargetName);
+		iKeys |= (1<<b);
 
+		b++;
+	}
+
+	if (!bSinglePage)
+	{
+		for (i = b; i < PLAYERS_PER_PAGE; i++)
+			iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n");
+
+		if (end < iPlayersNum)
+		{
+			iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r8. \w%l", "KNIFE_NEXT");
+			iKeys |= (1<<7);
+		}
+		else if (g_iMenuPage[iPlayer])
+			iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r8. \d%l", "KNIFE_NEXT");
+
+		if (g_iMenuPage[iPlayer])
+		{
+			iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r9. \w%l", "KNIFE_BACK");
+			iKeys |= (1<<8);
+		}
+		else
+			iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r9. \d%l", "KNIFE_BACK");
+	}
+
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r0. \w%l", "KNIFE_EXIT");
+	iKeys |= (1<<9);
+
+	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_PLAYER_ID);
+}
+
+public Handle_PlayerMenu(iPlayer, iKey) {
+	if (iKey == 9)
+		return Show_MainMenu(iPlayer);
+
+	switch (iKey)
+	{
+		case 8: Show_PlayerMenu(iPlayer, --g_iMenuPage[iPlayer]);
+		case 9: Show_PlayerMenu(iPlayer, ++g_iMenuPage[iPlayer]);
+		default:
+		{
+			g_iTargetPlayer[iPlayer] = ArrayGetCell(g_aMenuItems[iPlayer], g_iMenuPage[iPlayer] * PLAYERS_PER_PAGE + iKey);
+
+			return Show_MainMenu(iPlayer);
+		}
+	}
+
+	return PLUGIN_HANDLED;
 }
 
 @GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
@@ -214,4 +277,24 @@ Show_PlayerMenu(iPlayer, iPos) {
 	iPlace = g_aPlayer[iPlayer][ArenaNumber];
 	iType = g_aPlayer[iPlayer][Type];
 	iTargetPlayer = g_iTargetPlayer[iPlayer];
+}
+
+@Invite(iPlayer) {
+	new iTargetPlayer = g_iTargetPlayer[iPlayer],
+	ArenaId = g_aPlayer[iPlayer][ArenaNumber],
+	iTypeDuel = g_aPlayer[iPlayer][Type];
+
+	@Invitation(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
+}
+
+@Invition(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
+	set_task(0.1, "invite_duel", TASK_INVITE_TIMER + iTargetPlayer, _, _, "a"
+}
+
+@StartDuel(iPlayer) {
+	new iTargetPlayer = g_iTargetPlayer[iPlayer],
+	ArenaId = g_aPlayer[iPlayer][ArenaNumber],
+	iTypeDuel = g_aPlayer[iPlayer][Type];
+
+	knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
 }
