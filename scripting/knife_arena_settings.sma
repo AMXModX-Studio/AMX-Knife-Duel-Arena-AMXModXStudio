@@ -75,7 +75,6 @@ CoordinatesConfig()
     rh_get_mapname(filePath, charsmax(filePath));
     formatex(g_sConfigDirPath, charsmax(g_sConfigDirPath), "%s/%s.ini", g_sConfigDirPath, filePath);
 
-
     if (file_exists(g_sConfigDirPath))
     {
         new file = fopen(g_sConfigDirPath, "rt");
