@@ -1,0 +1,14 @@
+[ru]
+KNIFE_SETTINGS_TITLE = Настройки
+KNIFE_SETTINGS_CREATE_ARENA = Создать арену
+KNIFE_SETTINGS_CHOOSE_ARENA = Выбрать арену
+
+KNIFE_SETTINGS_CHOOSE_ARENA_TITLE = Выберите арену
+
+KNIFE_COORDINATES_MOVE_POINT = Переместиться на точку
+KNIFE_COORDINATES_SET_POINT = Установить точку
+KNIFE_COORDINATES_SAVE = Сохранить
+
+KNIFE_NEXT = Далее
+KNIFE_BACK = Назад
+KNIFE_EXIT = Выход
