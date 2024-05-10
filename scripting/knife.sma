@@ -6,16 +6,24 @@
 #define AUTHOR "NightMira"
 
 #define TASK_INVITE_TIMER 123
+#define INVITE_TIMER 10
 #define SETTINGS_ACCESS ADMIN_RCON
 
 native knife_arena_get(ArenasId);
 native knife_arena_size();
 native knife_settings_open_menu(iPlayer);
 native knife_duel_user_lose(iPlayer, iType);
+native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
 
+enum _: ArenaData {
+	Id,
+	Name,
+	coord[3]
+}
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
 new const PLAYERS_PER_PAGE = 8
+new const MENU_INVITE_ID[] = "Show_InviteMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
 //new g_iSyncDuelInformer;
@@ -44,7 +52,8 @@ new g_aPlayer[MAX_PLAYERS + 1][ePlayer];
 
 new g_iTargetPlayer[MAX_PLAYERS + 1], 
 	Array:g_aMenuItems[MAX_PLAYERS + 1], 
-	g_iMenuPage[MAX_PLAYERS + 1], g_iMaxPlayers;
+	g_iMenuPage[MAX_PLAYERS + 1], g_iMaxPlayers,
+	g_iInviteTimer[MAX_PLAYERS + 1];
 
 public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
@@ -63,6 +72,7 @@ public plugin_init() {
 	register_menucmd(register_menuid(MENU_DUEL_ID), 1024, "Handle_MainMenu");
 	register_menucmd(register_menuid(MENU_SURRENGE_ID), 1024, "Handle_SurrengeMenu");
 	register_menucmd(register_menuid(MENU_PLAYER_ID), 1024, "Handle_PlayerMenu");
+	register_menucmd(register_menuid(MENU_INVITE_ID), 1024, "Handle_InviteMenu");
 }
 
 public @Command_Menu(iPlayer) {
@@ -153,7 +163,7 @@ public Handle_MainMenu(iPlayer, iKey) {
 			return Show_MainMenu(iPlayer);
 		}
 		case 6: {
-			knife_settings_open(iPlayer);
+			knife_settings_open_menu(iPlayer);
 		}
 	}
 	return PLUGIN_HANDLED;
@@ -174,7 +184,7 @@ Show_SurrengeMenu(iPlayer) {
 public Handle_SurrengeMenu(iPlayer, iKey) {
 	switch(iKey) {
 		case 1: {
-			knife_user_lose(iPlayer, .iType = 1); // 1 - Сдался, 0 - Проиграл
+			knife_duel_user_lose(iPlayer, .iType = 1); // 1 - Сдался, 0 - Проиграл
 			Show_MainMenu(g_iTargetPlayer[iPlayer]);
 			return Show_MainMenu(iPlayer);
 		}
@@ -269,6 +279,19 @@ public Handle_PlayerMenu(iPlayer, iKey) {
 	return PLUGIN_HANDLED;
 }
 
+Show_InviteMenu(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
+	new sName[32]; get_user_name(iTargetPlayer, sName, charsmax(sName));
+	new sArena[ArenaData];
+	sArena[Name] = knife_arena_get(ArenaId);
+	new szMenu[512], iKeys = (1<<0|1<<1|1<<9), 
+	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_INVITE_TITLE", sName, sArena[Name], iTypeDuel);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l", iPlayer, "KNIFE_MENU_INVITE_APPROVE", 1);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l", iPlayer, "KNIFE_MENU_INVITE_REJECTION", 2);
+	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
+
+	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_INVITE_ID);
+}
+
 @GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
 	iWin = g_aPlayer[iPlayer][Win];
 	iLose = g_aPlayer[iPlayer][Lose];
@@ -287,8 +310,18 @@ public Handle_PlayerMenu(iPlayer, iKey) {
 	@Invitation(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
 }
 
-@Invition(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
-	set_task(0.1, "invite_duel", TASK_INVITE_TIMER + iTargetPlayer, _, _, "a"
+@Invitation(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
+	g_iInviteTimer[iPlayer] = INVITE_TIMER;
+	new aData[3];
+	aData[0] = iTargetPlayer;
+	aData[1] = ArenaId;
+	aData[2] = iTypeDuel;
+	set_task(1.0, "@invite_duel", TASK_INVITE_TIMER + iTargetPlayer, aData, 3, "b");
+}
+
+@invite_duel(aData[], iPlayer) {
+	iPlayer -= TASK_INVITE_TIMER;
+	Show_InviteMenu(iPlayer, aData[0], aData[1], aData[2]);
 }
 
 @StartDuel(iPlayer) {
