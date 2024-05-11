@@ -1,5 +1,3 @@
-/* в будущем часть кода перенесу в .inc */
-
 #pragma compress 1
 
 #include <amxmodx>
