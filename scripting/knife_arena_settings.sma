@@ -105,9 +105,7 @@ CoordinatesConfig()
                     data[Arena_Origin2][i] = str_to_float(origins2[i]);
                 }
 
-                if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
-                    data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
-                        data[Arena_OriginSetted] = true;
+                data[Arena_OriginSetted] = CheckOrigin(data);
 
                 ArrayPushArray(g_aArenas, data);
             }
@@ -124,7 +122,7 @@ CoordinatesConfig()
     read_args(name, charsmax(name));
     remove_quotes(name);
 
-    if (!name[0])
+    if (name[0] == EOS)
         return PLUGIN_HANDLED;
 
     knife_arena_create(name);
@@ -354,7 +352,9 @@ CoordinatesMenu_Show(id, arena)
             }
 
             new Float:vecOrigin[3];
-            for (new i = 0; i < 3; i++) vecOrigin[i] = data[Arena_Origin][i];
+
+            for (new i = 0; i < 3; i++) 
+                vecOrigin[i] = data[Arena_Origin][i];
 
             engfunc(EngFunc_SetOrigin, id, vecOrigin);
         }
@@ -367,7 +367,9 @@ CoordinatesMenu_Show(id, arena)
             }
 
             new Float:vecOrigin[3];
-            for (new i = 0; i < 3; i++) vecOrigin[i] = data[Arena_Origin2][i];
+
+            for (new i = 0; i < 3; i++) 
+                vecOrigin[i] = data[Arena_Origin2][i];
 
             engfunc(EngFunc_SetOrigin, id, vecOrigin);
         }
@@ -379,9 +381,7 @@ CoordinatesMenu_Show(id, arena)
             for (new i = 0; i < 3; i++)
                 data[Arena_Origin][i] = vecOrigin[i];
 
-            if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
-                data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
-                    data[Arena_OriginSetted] = true;
+            data[Arena_OriginSetted] = CheckOrigin(data);
 
             ArraySetArray(g_aArenas, arena, data);
         }
@@ -393,9 +393,7 @@ CoordinatesMenu_Show(id, arena)
             for (new i = 0; i < 3; i++)
                 data[Arena_Origin2][i] = vecOrigin[i];
 
-            if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] &&
-                data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])           // бля хз, выглядит дерьмово, есть варианты?
-                    data[Arena_OriginSetted] = true;
+            data[Arena_OriginSetted] = CheckOrigin(data);
 
             ArraySetArray(g_aArenas, arena, data);
         }
@@ -450,7 +448,10 @@ CoordinatesSave()
 public plugin_natives()
 {
     register_native("knife_arena_create", "@native_arena_create");
-    register_native("knife_arena_size", "@native_arena_size");
+    register_native("knife_arena_get", "@native_arena_get");
+    register_native("knife_arena_set", "@native_arena_set");
+
+    register_native("knife_arenas_size", "@native_arenas_size");
 
     register_native("knife_arena_default_get", "@native_arena_default_get");
 
@@ -471,7 +472,96 @@ public plugin_natives()
     return id;
 }
 
-@native_arena_size(plugin, argc)
+@native_arena_get(plugin, argc)
+{
+    enum { arg_arena = 1, arg_prop, arg_3, arg_4 };
+
+    new arena = get_param(arg_arena);
+
+    // check valid arena...
+
+    new data[ArenaData];
+    ArrayGetArray(g_aArenas, arena, data);
+
+    new prop = get_param(arg_prop);
+
+    switch (prop)
+    {
+        case ARENA_NAME:
+        {
+            set_string(arg_3, data[Arena_Name], get_param_byref(arg_4));
+        }
+        case ARENA_USE:
+        {
+            return data[Arena_Use];
+        }
+        case ARENA_ORIGIN:
+        {
+            set_array_f(arg_3, data[Arena_Origin], sizeof(data[Arena_Origin]));
+        }
+        case ARENA_ORIGIN2:
+        {
+            set_array_f(arg_3, data[Arena_Origin2], sizeof(data[Arena_Origin2]));
+        }
+        case ARENA_ORIGIN_SETTED:
+        {
+            return data[Arena_OriginSetted];
+        }
+        default:
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+@native_arena_set(plugin, argc)
+{
+    enum { arg_arena = 1, arg_prop, arg_3 };
+
+    new arena = get_param(arg_arena);
+
+    // check valid arena...
+
+    new data[ArenaData];
+    ArrayGetArray(g_aArenas, arena, data);
+
+    new prop = get_param(arg_prop);
+
+    switch (prop)
+    {
+        case ARENA_NAME:
+        {
+            get_string(arg_3, data[Arena_Name], charsmax(data[Arena_Name]));
+        }
+        case ARENA_USE:
+        {
+            data[Arena_Use] = bool:get_param_byref(arg_3);
+        }
+        case ARENA_ORIGIN:
+        {
+            get_array_f(arg_3, data[Arena_Origin], sizeof(data[Arena_Origin]));
+        }
+        case ARENA_ORIGIN2:
+        {
+            get_array_f(arg_3, data[Arena_Origin2], sizeof(data[Arena_Origin2]));
+        }
+        case ARENA_ORIGIN_SETTED:
+        {
+            data[Arena_OriginSetted] = bool:get_param_byref(arg_3);
+        }
+        default:
+        {
+            return false;
+        }
+    }
+
+    ArraySetArray(g_aArenas, arena, data);
+    return true;
+}
+
+@native_arenas_size(plugin, argc)
 {
     return ArraySize(g_aArenas);
 }
@@ -490,4 +580,12 @@ public plugin_natives()
     SettingsMenu_Show(player);
 
     return true;
+}
+
+bool:CheckOrigin(data[ArenaData])
+{
+    if (data[Arena_Origin][0] && data[Arena_Origin][1] && data[Arena_Origin][2] && data[Arena_Origin2][0] && data[Arena_Origin2][1] && data[Arena_Origin2][2])
+        return true;
+
+    return false;
 }
