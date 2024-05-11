@@ -3,6 +3,7 @@
 #include <amxmodx>
 #include <fakemeta>
 #include <reapi>
+#include <knife_arena>
 
 #pragma semicolon 1
 
@@ -12,7 +13,7 @@ new const COORDINATES_DIR[] = "arena";
 
 new g_sConfigDirPath[PLATFORM_MAX_PATH];
 
-native knife_arena_create(name[MAX_NAME_LENGTH]);
+//native knife_arena_create(name[MAX_NAME_LENGTH]);
 
 enum _:ArenaData
 {
