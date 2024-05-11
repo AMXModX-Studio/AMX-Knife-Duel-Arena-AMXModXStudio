@@ -292,6 +292,24 @@ Show_InviteMenu(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_INVITE_ID);
 }
 
+public Handle_InviteMenu(iPlayer, iKey) {
+	new iTargetPlayer = iPlayer;
+	for(new i = 0; i <= MAX_PLAYERS; i++) {
+		if(g_iTargetPlayer[i] == iPlayer) {
+			iPlayer = i;
+		}
+	}
+	switch(iKey) {
+		case 0: {
+			@StartDuel(iTargetPlayer);
+		}
+		case 1: {
+			@RejectionDuel(iPlayer);
+		}
+	}
+	return PLUGIN_HANDLED;
+}
+
 @GetData(iPlayer, &iWin, &iLose, &iDuel, &bDisplay, &iPlace, &iType, &iTargetPlayer) {
 	iWin = g_aPlayer[iPlayer][Win];
 	iLose = g_aPlayer[iPlayer][Lose];
@@ -330,4 +348,8 @@ Show_InviteMenu(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
 	iTypeDuel = g_aPlayer[iPlayer][Type];
 
 	knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
+}
+
+@RejectionDuel(iPlayer) {
+	return Show_MainMenu(iPlayer);
 }
