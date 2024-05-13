@@ -1,5 +1,6 @@
 #include <amxmodx>
 #include <reapi>
+#include <knife_arena>
 
 #define PLUGIN "[ReAPI] Knife Duel Menu"
 #define VERSION "0.1"
@@ -9,11 +10,8 @@
 #define INVITE_TIMER 10
 #define SETTINGS_ACCESS ADMIN_RCON
 
-native knife_arena_get(ArenasId);
-native knife_arena_size();
-native knife_settings_open_menu(iPlayer);
-native knife_duel_user_lose(iPlayer, iType);
 native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
+native knife_duel_user_lose(iPlayer, iType = 1);
 
 enum _: ArenaData {
 	Id,
@@ -86,7 +84,7 @@ public client_putinserver(iPlayer) {
 	g_aPlayer[iPlayer][LastNick] = "";
 	g_aPlayer[iPlayer][ActiveDuel] = false;
 	g_aPlayer[iPlayer][Display] = false;
-	g_aPlayer[iPlayer][ArenaNumber] = knife_arena_get(0);
+	g_aPlayer[iPlayer][ArenaNumber] = 0;
 	g_aPlayer[iPlayer][Type] = t1HP;
 	g_aPlayer[iPlayer][Win] = 0;
 	g_aPlayer[iPlayer][Lose] = 0;
@@ -140,7 +138,7 @@ public Handle_MainMenu(iPlayer, iKey) {
 			return Show_PlayerMenu(iPlayer, g_iMenuPage[iPlayer] = 0);
 		}
 		case 1: {
-			if(g_aPlayer[iPlayer][ArenaNumber] >= knife_arena_size()) {
+			if(g_aPlayer[iPlayer][ArenaNumber] >= knife_arenas_size()) {
 				g_aPlayer[iPlayer][ArenaNumber] = 0;
 			}
 			else 
@@ -282,7 +280,7 @@ public Handle_PlayerMenu(iPlayer, iKey) {
 Show_InviteMenu(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
 	new sName[32]; get_user_name(iTargetPlayer, sName, charsmax(sName));
 	new sArena[ArenaData];
-	sArena[Name] = knife_arena_get(ArenaId);
+	sArena[Name] = knife_arena_get(ArenaId, ARENA_NAME);
 	new szMenu[512], iKeys = (1<<0|1<<1|1<<9), 
 	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_INVITE_TITLE", sName, sArena[Name], iTypeDuel);
 	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l", iPlayer, "KNIFE_MENU_INVITE_APPROVE", 1);
