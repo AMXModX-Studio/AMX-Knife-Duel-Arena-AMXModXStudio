@@ -24,7 +24,6 @@ new const PLAYERS_PER_PAGE = 8
 new const MENU_INVITE_ID[] = "Show_InviteMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
-//new g_iSyncDuelInformer;
 enum _: eTypeDuel {
 	t1HP = 0,
 	t35HP,
