@@ -183,4 +183,19 @@ public plugin_init() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
 	RegisterHookChain(RG_CBasePlayer_TakeDamage, "@CBasePlayer_TakeDamage_Pre", false);
 	RegisterHookChain(RG_CBasePlayer_Killed, "@CBasePlayer_Killed_Post", true);
+	@GetArenas();
+}
+
+@GetArenas() {
+	g_aScore = ArrayCreate(eScore);
+	new iScore[eScore];
+	for(new i = 0; i < knife_arenas_size(); i++) {
+		iScore[ArenaTimer] = 
+		iScore[UserId1] = 
+		iScore[UserId2] = 
+		iScore[Kill1] = 
+		iScore[Kill2] = 
+		iScore[Type] = 0;
+		ArrayPushArray(g_aScore, iScore);
+	}
 }
