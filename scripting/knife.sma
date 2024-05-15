@@ -11,7 +11,7 @@
 #define SETTINGS_ACCESS ADMIN_RCON
 
 native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
-native knife_duel_user_lose(iPlayer, iType = 0);
+native knife_duel_user_lose(iPlayer, iSurrenge = 0);
 
 enum _: ArenaData {
 	Id,
@@ -181,7 +181,7 @@ Show_SurrengeMenu(iPlayer) {
 public Handle_SurrengeMenu(iPlayer, iKey) {
 	switch(iKey) {
 		case 1: {
-			knife_duel_user_lose(iPlayer, .iType = 1); // 1 - Сдался, 0 - Проиграл
+			knife_duel_user_lose(iPlayer, .iSurrenge = 1); // 1 - Сдался, 0 - Проиграл
 			Show_MainMenu(g_iTargetPlayer[iPlayer]);
 			return Show_MainMenu(iPlayer);
 		}

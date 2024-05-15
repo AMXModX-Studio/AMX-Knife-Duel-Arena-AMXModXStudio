@@ -85,9 +85,9 @@ public duel_count_down(iArena) {
 	get_user_name(iScoreData[UserId2], sName[1], MAX_NAME_LENGTH-1);
 	if(--iScoreData[ArenaTimer]) {
 		set_hudmessage(102, 69, 0, -1.0, 0.16, 0, 0.0, 0.9, 0.1, 0.1, -1);
-		ShowSyncHudMsg(iScoreData[UserId1], g_iSyncDuelInformer, "%L", LANG_PLAYER, "KNIFE_DUEL_HUD", 
+		ShowSyncHudMsg(iScoreData[UserId1], g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_TIMER", 
 			sName[0], iScoreData[Kill1], sName[1], iScoreData[Kill2], iScoreData[ArenaTimer]);
-		ShowSyncHudMsg(iScoreData[UserId2], g_iSyncDuelInformer, "%L", LANG_PLAYER, "KNIFE_DUEL_HUD", 
+		ShowSyncHudMsg(iScoreData[UserId2], g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_TIMER", 
 			sName[0], iScoreData[Kill1], sName[1], iScoreData[Kill2], iScoreData[ArenaTimer]);
 	}
 	else {
@@ -95,9 +95,9 @@ public duel_count_down(iArena) {
 			knife_duel_draw(iArena);
 		}
 		else if(iScoreData[Kill1] > iScoreData[Kill2]) {
-			knife_duel_user_lose(iScoreData[UserId2])
+			knife_duel_user_lose(iScoreData[UserId2], false)
 		}
-		knife_duel_user_lose(iScoreData[UserId1])
+		knife_duel_user_lose(iScoreData[UserId1], false)
 	}
 }
 
@@ -120,6 +120,60 @@ knife_duel_draw(iArena) {
 
 	g_iDuelPlayerData[iPlayer1][ArenaNumber] = 0;
 	g_iDuelPlayerData[iPlayer2][ArenaNumber] = 0;
+
+	set_hudmessage(102, 69, 0, -1.0, 0.16, 0, 0.0, 0.9, 0.1, 0.1, -1);
+	ShowSyncHudMsg(iPlayer1, g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_DRAW");
+	ShowSyncHudMsg(iPlayer2, g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_DRAW");
+	
+	set_member(iPlayer1, m_flRespawnPending, get_gametime() + 5);
+	set_member(iPlayer2, m_flRespawnPending, get_gametime() + 5);
+}
+
+@native_knife_duel_user_lose(plugin, argc) {
+	enum {arg_player = 0, arg_surrenge};
+	new iPlayer = get_param(arg_player);
+	new iSurrenge = get_param(arg_surrenge);
+	if(iSurrenge) {
+		knife_duel_user_lose(iPlayer, true);
+	}
+	else {
+		knife_duel_user_lose(iPlayer, false);
+	}
+}
+
+public knife_duel_user_lose(iPlayerLose, iSurrenge) {
+	new iArena = g_iDuelPlayerData[iPlayerLose][ArenaNumber];
+	remove_task(iArena+TASK_DUEL_TIMER);
+	new iScoreData[eScore];
+	ArrayGetArray(g_aScore, iArena, iScoreData);
+	new iPlayer1 = iScoreData[UserId1];
+	new iPlayer2 = iScoreData[UserId2];
+
+	knife_arena_set(iArena, ARENA_USE, false);
+
+	for(new i = 0; i < eScore; i++) {
+		iScoreData[i] = 0;
+	}
+	ArraySetArray(g_aScore, iArena, iScoreData);
+
+	g_iDuelPlayerData[iPlayer1][ActiveDuel] = false;
+	g_iDuelPlayerData[iPlayer2][ActiveDuel] = false;
+
+	g_iDuelPlayerData[iPlayer1][ArenaNumber] = 0;
+	g_iDuelPlayerData[iPlayer2][ArenaNumber] = 0;
+
+	if(iPlayerLose == iPlayer1) {
+		set_hudmessage(102, 69, 0, -1.0, 0.16, 0, 0.0, 0.9, 0.1, 0.1, -1);
+		ShowSyncHudMsg(iPlayer1, g_iSyncDuelInformer, "%l", LANG_PLAYER, 
+		iSurrenge ? "KNIFE_DUEL_HUD_SURRENGE" : "KNIFE_DUEL_HUD_LOSE");
+		ShowSyncHudMsg(iPlayer2, g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_WIN");
+	}
+	else {
+		set_hudmessage(102, 69, 0, -1.0, 0.16, 0, 0.0, 0.9, 0.1, 0.1, -1);
+		ShowSyncHudMsg(iPlayer1, g_iSyncDuelInformer, "%l", LANG_PLAYER, "KNIFE_DUEL_HUD_WIN");
+		ShowSyncHudMsg(iPlayer2, g_iSyncDuelInformer, "%l", LANG_PLAYER, 
+		iSurrenge ? "KNIFE_DUEL_HUD_SURRENGE" : "KNIFE_DUEL_HUD_LOSE");
+	}
 
 	set_member(iPlayer1, m_flRespawnPending, get_gametime() + 5);
 	set_member(iPlayer2, m_flRespawnPending, get_gametime() + 5);
