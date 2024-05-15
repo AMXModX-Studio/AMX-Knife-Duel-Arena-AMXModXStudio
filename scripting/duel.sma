@@ -15,21 +15,20 @@ enum _: eScore {
 	UserId1,
 	UserId2,
 	Kill1,
-	Kill2
+	Kill2,
+	Type
 }; new Array:g_aScore;
 new g_iSyncDuelInformer;
 
 enum _: ePlayerData {
-	bool:DuelActive,
+	bool:ActiveDuel,
 	ArenaNumber,
 	Name[MAX_NAME_LENGTH]
 }
 new g_iDuelPlayerData[MAX_PLAYERS + 1][ePlayerData];
 
-new Array:g_aArenaData[ArenaProp];
-
 enum _: eTypeDuel {
-	t1HP = 0,
+	t1HP = 1,
 	t35HP,
 	tNONSTOP,
 	tONLYLEFTHIT
@@ -48,14 +47,14 @@ public plugin_natives() {
 	new iArena = get_param(arg_arena);
 	new iTypeDuel = get_param(arg_type);
 
-	new fOrigin[2][3], sArenaName[MAX_NAME_LENGTH], sTypeDuel[MAX_NAME_LENGTH];
+	new fOrigin[2][3];
 	new iScoreData[eScore];
 	iScoreData[ArenaTimer] = DUEL_TIMER;
 	iScoreData[Kill1] = iScoreData[Kill2] = 0;
 	knife_arena_get(iArena, ARENA_ORIGIN, fOrigin[arg_player]);
 	knife_arena_get(iArena, ARENA_ORIGIN, fOrigin[arg_target]);
-	engfunc(EngFunc_SetOrigin, iPlayer, fOrigin[arg_player]);
-	engfunc(EngFunc_SetOrigin, iTargetPlayer, fOrigin[arg_target]);
+	set_entvar(iPlayer, var_origin, fOrigin[arg_player]);
+	set_entvar(iTargetPlayer, var_origin, fOrigin[arg_target]);
 
 	g_iDuelPlayerData[iPlayer][ActiveDuel] = true;
 	g_iDuelPlayerData[iTargetPlayer][ActiveDuel] = true;
@@ -65,13 +64,16 @@ public plugin_natives() {
 
 	iScoreData[UserId1] = iPlayer;
 	iScoreData[UserId2] = iTargetPlayer;
+	iScoreData[Type] = iTypeDuel
+	@SetHP(iArena);
 
 	get_user_name(iPlayer, g_iDuelPlayerData[iPlayer][Name], MAX_NAME_LENGTH);
 	get_user_name(iTargetPlayer, g_iDuelPlayerData[iTargetPlayer][Name], MAX_NAME_LENGTH);
 	
-	ArraySetArray(g_aScore, iArena, iScoreData)
+	ArraySetArray(g_aScore, iArena, iScoreData);
+	knife_arena_set(iArena, ARENA_USE, true);
 	set_task(1.0, "duel_count_down", TASK_DUEL_TIMER+iArena, _, _, "a");
-};
+}
 
 public duel_count_down(iArena) {
 	iArena -= TASK_DUEL_TIMER;
@@ -88,5 +90,43 @@ public duel_count_down(iArena) {
 		ShowSyncHudMsg(iScoreData[UserId2], g_iSyncDuelInformer, "%L", LANG_PLAYER, "KNIFE_DUEL_HUD", 
 			sName[0], iScoreData[Kill1], sName[1], iScoreData[Kill2], iScoreData[ArenaTimer]);
 	}
-	else 
+	else {
+		if(iScoreData[Kill1] == iScoreData[Kill2]) {
+			knife_duel_draw(iArena);
+		}
+		else if(iScoreData[Kill1] > iScoreData[Kill2]) {
+			knife_duel_user_lose(iScoreData[UserId2])
+		}
+		knife_duel_user_lose(iScoreData[UserId1])
+	}
+}
+
+knife_duel_draw(iArena) {
+	remove_task(iArena+TASK_DUEL_TIMER);
+	new iScoreData[eScore];
+	ArrayGetArray(g_aScore, iArena, iScoreData);
+	new iPlayer1 = iScoreData[UserId1];
+	new iPlayer2 = iScoreData[UserId2];
+
+	knife_arena_set(iArena, ARENA_USE, false);
+
+	for(new i = 0; i < eScore; i++) {
+		iScoreData[i] = 0;
+	}
+	ArraySetArray(g_aScore, iArena, iScoreData);
+
+	g_iDuelPlayerData[iPlayer1][ActiveDuel] = false;
+	g_iDuelPlayerData[iPlayer2][ActiveDuel] = false;
+
+	g_iDuelPlayerData[iPlayer1][ArenaNumber] = 0;
+	g_iDuelPlayerData[iPlayer2][ArenaNumber] = 0;
+
+	set_member(iPlayer1, m_flRespawnPending, get_gametime() + 5);
+	set_member(iPlayer2, m_flRespawnPending, get_gametime() + 5);
+}
+
+public plugin_init() {
+	register_plugin(PLUGIN, VERSION, AUTHOR);
+	RegisterHookChain(RG_CBasePlayer_TakeDamage, "@CBasePlayer_TakeDamage_Pre", false);
+	RegisterHookChain(RG_CBasePlayer_Killed, "@CBasePlayer_Killed_Post", true);
 }

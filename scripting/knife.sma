@@ -11,7 +11,7 @@
 #define SETTINGS_ACCESS ADMIN_RCON
 
 native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
-native knife_duel_user_lose(iPlayer, iType = 1);
+native knife_duel_user_lose(iPlayer, iType = 0);
 
 enum _: ArenaData {
 	Id,
@@ -25,7 +25,7 @@ new const MENU_INVITE_ID[] = "Show_InviteMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
 enum _: eTypeDuel {
-	t1HP = 0,
+	t1HP = 1,
 	t35HP,
 	tNONSTOP,
 	tONLYLEFTHIT
