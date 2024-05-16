@@ -186,6 +186,18 @@ public plugin_init() {
 	@GetArenas();
 }
 
+@CBasePlayer_TakeDamage_Pre(iPlayer, inflictor, iAttacker, Float:damage, bitsDamageType) {
+	if(g_iDuelPlayerData[iPlayer][ActiveDuel] || g_iDuelPlayerData[iAttacker][ActiveDuel]) {
+		if(g_iDuelPlayerData[iPlayer][ActiveDuel] && g_iDuelPlayerData[iAttacker][ActiveDuel]) {
+			if(g_iDuelPlayerData[iPlayer][ArenaNumber] != g_iDuelPlayerData[iAttacker][ArenaNumber]) {
+				return;
+			}
+			return;
+		}
+		return;
+	}
+}
+
 @GetArenas() {
 	g_aScore = ArrayCreate(eScore);
 	new iScore[eScore];
