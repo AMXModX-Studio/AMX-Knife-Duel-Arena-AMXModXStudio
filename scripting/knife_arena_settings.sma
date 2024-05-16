@@ -4,6 +4,7 @@
 #include <fakemeta>
 #include <reapi>
 #include <knife_arena>
+#include <knife_arena>
 
 #pragma semicolon 1
 
