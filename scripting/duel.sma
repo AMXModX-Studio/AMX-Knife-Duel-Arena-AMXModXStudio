@@ -40,12 +40,13 @@ public plugin_natives() {
 }
 
 @native_knife_duel_start(plugin, argc) {
-	enum { arg_player = 0, arg_target, arg_arena, arg_type };
+	enum { arg_player = 0, arg_target, arg_arena, arg_type, arg_hp };
 
 	new iPlayer = get_param(arg_player);
 	new iTargetPlayer = get_param(arg_target);
 	new iArena = get_param(arg_arena);
 	new iTypeDuel = get_param(arg_type);
+	new HP = get_param(arg_hp);
 
 	new fOrigin[2][3];
 	new iScoreData[eScore];
@@ -65,7 +66,9 @@ public plugin_natives() {
 	iScoreData[UserId1] = iPlayer;
 	iScoreData[UserId2] = iTargetPlayer;
 	iScoreData[Type] = iTypeDuel
-	@SetHP(iArena);
+	
+	set_member(iPlayer, m_iClientHealth, HP);
+	set_member(iTargetPlayer, m_iClientHealth, HP);
 
 	get_user_name(iPlayer, g_iDuelPlayerData[iPlayer][Name], MAX_NAME_LENGTH);
 	get_user_name(iTargetPlayer, g_iDuelPlayerData[iTargetPlayer][Name], MAX_NAME_LENGTH);
@@ -195,6 +198,20 @@ public plugin_init() {
 			return;
 		}
 		return;
+	}
+}
+
+@CBasePlayer_Killed_Post(this, pevAttacker, iGib) {
+	if(g_iDuelPlayerData[this][ActiveDuel]) {
+		new iArena = g_iDuelPlayerData[this][ArenaNumber];
+		new iScore[eScore];
+		ArrayGetArray(g_aScore, iArena, iScore);
+		new iPlayer = iScore[UserId1];
+		if(this == iPlayer) {
+			iScore[Kill2]++;
+		}
+		else iScore[Kill1]++;
+		ArraySetArray(g_aScore, iArena, iScore);
 	}
 }
 

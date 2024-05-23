@@ -91,42 +91,44 @@ public client_putinserver(iPlayer) {
 
 Show_MainMenu(iPlayer) {
 	new iWin, iLose, 
-		iDuel, sLastDuelName[32], 
+		iDuel, sLastDuelName[MAX_NAME_LENGTH], 
 		bDisplay, iFlags, 
-		iPlace, iType, 
-		iTargetPlayer;
+		iPlace, sPlace[MAX_NAME_LENGTH], iType, 
+		iTargetPlayer, sName[MAX_NAME_LENGTH];
 
 	@GetData(iPlayer, iWin, iLose, iDuel, bDisplay, iPlace, iType, iTargetPlayer);
 	format(sLastDuelName, charsmax(sLastDuelName), g_aPlayer[iPlayer][LastNick]);
 	iFlags = get_user_flags(iPlayer);
+	get_user_name(iTargetPlayer, sName, charsmax(sName));
+	knife_arena_get(iPlace, ARENA_NAME, sPlace, charsmax(sPlace));
 
 	new szMenu[512], iKeys = (1<<0|1<<1|1<<2|1<<4|1<<9),
-	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TITLE", iDuel, iWin, iLose);
+	iLen = formatex(szMenu, charsmax(szMenu), "\w%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TITLE", iDuel, iWin, iLose);
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TARGET", 1);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_PLACE", 2);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TYPE", 3);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r1. \w%l^n", iPlayer, "KNIFE_MENU_MAIN_TARGET", sName);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r2. \w%l^n", iPlayer, "KNIFE_MENU_MAIN_PLACE", sPlace);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r3. \w%l^n^n", iPlayer, "KNIFE_MENU_MAIN_TYPE", iType);
 
 	if(iTargetPlayer) {
-		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r4. \w%l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
 		iKeys |= (1<<3);
 	}
-	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
+	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\d4. %l^n", iPlayer, "KNIFE_MENU_MAIN_START_DUEL");
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", 4, sLastDuelName);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r5. \w%l^n^n", iPlayer, "KNIFE_MENU_MAIN_LAST", sLastDuelName);
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", 5, iPlayer, bDisplay ? "KNIFE_YES" : "KNIFE_NO");
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r6. \w%l^n^n", iPlayer, "KNIFE_MENU_MAIN_DISPLAY", iPlayer, bDisplay ? "KNIFE_YES" : "KNIFE_NO");
 
 	if(iFlags & SETTINGS_ACCESS) {
-		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS", 5);
+		iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r7. \w%l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS");
 		iKeys |= (1<<6);
 	}
-	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS", 5);
+	else iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\d7. %l^n^n", iPlayer, "KNIFE_MENU_MAIN_SETTINGS");
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TOP", 6);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_MENU_MAIN_TEAM", 7);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\d%l^n", iPlayer, "KNIFE_MENU_MAIN_TOP");
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\d%l^n", iPlayer, "KNIFE_MENU_MAIN_TEAM");
 
-	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
+	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r0. \w%l", iPlayer, "KNIFE_EXIT");
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_DUEL_ID);
 }
@@ -168,12 +170,12 @@ public Handle_MainMenu(iPlayer, iKey) {
 
 Show_SurrengeMenu(iPlayer) {
 	new szMenu[512], iKeys = (1<<0|1<<1|1<<9),
-	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_SURRENGE_TITLE");
+	iLen = formatex(szMenu, charsmax(szMenu), "\w%l^n^n", iPlayer, "KNIFE_MENU_SURRENGE_TITLE");
 
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_NO", 1);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l^n", iPlayer, "KNIFE_YES", 2);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r1. \w%l^n", iPlayer, "KNIFE_NO");
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r2. \w%l^n", iPlayer, "KNIFE_YES");
 
-	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
+	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r0. \w%l", iPlayer, "KNIFE_EXIT");
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_SURRENGE_ID);
 }
@@ -281,10 +283,10 @@ Show_InviteMenu(iPlayer, iTargetPlayer, ArenaId, iTypeDuel) {
 	new sArena[ArenaData];
 	sArena[Name] = knife_arena_get(ArenaId, ARENA_NAME);
 	new szMenu[512], iKeys = (1<<0|1<<1|1<<9), 
-	iLen = formatex(szMenu, charsmax(szMenu), "%l^n^n", iPlayer, "KNIFE_MENU_INVITE_TITLE", sName, sArena[Name], iTypeDuel);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l", iPlayer, "KNIFE_MENU_INVITE_APPROVE", 1);
-	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "%l", iPlayer, "KNIFE_MENU_INVITE_REJECTION", 2);
-	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n%l", iPlayer, "KNIFE_EXIT", 0);
+	iLen = formatex(szMenu, charsmax(szMenu), "\w%l^n^n", iPlayer, "KNIFE_MENU_INVITE_TITLE", sName, sArena[Name], iTypeDuel);
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r1. \w%l", iPlayer, "KNIFE_MENU_INVITE_APPROVE");
+	iLen += formatex(szMenu[iLen], charsmax(szMenu) - iLen, "\r2. \w%l", iPlayer, "KNIFE_MENU_INVITE_REJECTION");
+	formatex(szMenu[iLen], charsmax(szMenu) - iLen, "^n\r0. \w%l", iPlayer, "KNIFE_EXIT");
 
 	return show_menu(iPlayer, iKeys, szMenu, -1, MENU_INVITE_ID);
 }

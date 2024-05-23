@@ -1,4 +1,22 @@
 [ru]
+KNIFE_MENU_MAIN_TITLE = Всего игр: \y%d^n\wПобед: \y%d \w| Поражений: \y%d
+KNIFE_MENU_MAIN_TARGET = Выбрать игрока \r[%s]
+KNIFE_MENU_MAIN_PLACE = Место \y%s
+KNIFE_MENU_MAIN_TYPE = Тип: \y%d
+KNIFE_MENU_MAIN_START_DUEL = Пригласить
+KNIFE_MENU_MAIN_LAST = Последний соперник \y%s
+KNIFE_MENU_MAIN_DISPLAY = Меня видно в списке \y%l
+KNIFE_MENU_MAIN_SETTINGS = Меню настроек
+KNIFE_MENU_MAIN_TOP = Топ дуэлянтов онлайн
+KNIFE_MENU_MAIN_TEAM = Командная дуэль
+
+KNIFE_MENU_SURRENGE_TITLE = Сдаться?
+KNIFE_MENU_PLAYER_TITLE = Выбор игрока
+
+KNIFE_MENU_INVITE_TITLE = Приглашение на дуэль^nСоперник: \y%s\w | Место:\y %s \w| Тип: \y%d
+KNIFE_MENU_INVITE_APPROVE = Принять
+KNIFE_MENU_INVITE_REJECTION = Отказать
+
 KNIFE_SETTINGS_TITLE = Настройки
 KNIFE_SETTINGS_CREATE_ARENA = Создать арену
 KNIFE_SETTINGS_CHOOSE_ARENA = Выбрать арену
@@ -8,6 +26,15 @@ KNIFE_SETTINGS_CHOOSE_ARENA_TITLE = Выберите арену
 KNIFE_COORDINATES_MOVE_POINT = Переместиться на точку
 KNIFE_COORDINATES_SET_POINT = Установить точку
 KNIFE_COORDINATES_SAVE = Сохранить
+
+KNIFE_DUEL_HUD_TIMER = %s [%d] VS %s [%d]^n%d
+KNIFE_DUEL_HUD_DRAW = Ничья
+KNIFE_DUEL_HUD_SURRENGE = Вы сдались
+KNIFE_DUEL_HUD_LOSE = Вы Проиграли
+KNIFE_DUEL_HUD_WIN = Вы Выиграли
+
+KNIFE_YES = Да
+KNIFE_NO = Нет
 
 KNIFE_NEXT = Далее
 KNIFE_BACK = Назад
