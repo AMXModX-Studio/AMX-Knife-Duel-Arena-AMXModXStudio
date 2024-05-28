@@ -22,3 +22,6 @@ native knife_arenas_size();
 native knife_arena_default_get();
 
 native knife_settings_open_menu(id);
+
+native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
+native knife_duel_user_lose(iPlayer, iSurrenge = 0);

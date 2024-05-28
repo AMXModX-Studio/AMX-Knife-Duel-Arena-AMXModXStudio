@@ -10,8 +10,7 @@
 #define INVITE_TIMER 10
 #define SETTINGS_ACCESS ADMIN_RCON
 
-native knife_duel_start(iPlayer, iTargetPlayer, ArenaId, iTypeDuel);
-native knife_duel_user_lose(iPlayer, iSurrenge = 0);
+
 
 enum _: ArenaData {
 	Id,
@@ -20,7 +19,7 @@ enum _: ArenaData {
 }
 new const MENU_DUEL_ID[] = "Show_MainMenu";
 new const MENU_PLAYER_ID[] = "Show_PlayerMenu";
-new const PLAYERS_PER_PAGE = 8
+
 new const MENU_INVITE_ID[] = "Show_InviteMenu";
 new const MENU_SURRENGE_ID[] = "Show_SurrengeMenu";
 
